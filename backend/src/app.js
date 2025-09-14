@@ -24,7 +24,12 @@ const server = http.createServer(app);
 initSocket(server);
 
 // Middleware
-app.use(cors());
+app.use(
+  cors({
+    origin: "http://localhost:5173", // ✅ frontend URL
+    credentials: true,              // ✅ allow cookies/authorization headers
+  })
+);
 app.use(bodyParser.json());
 
 // Routes

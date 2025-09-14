@@ -1,5 +1,6 @@
 const droneService = require("../services/droneService");
 const { AppError, ValidationError, NotFoundError } = require("../utils/errorUtil");
+const { sendDroneUpdate } = require("../config/socketConfig");
 
 async function getAllDrones(req, res, next) {
   try {
@@ -27,7 +28,7 @@ async function getDroneById(req, res, next) {
 
 async function createDrone(req, res, next) {
   try {
-    const { name, model, status, battery_level } = req.body;
+    const { name, model } = req.body;
     if (!name || !model) {
       throw new ValidationError("Missing drone fields", {
         controller: "droneController.createDrone",
@@ -40,6 +41,9 @@ async function createDrone(req, res, next) {
         controller: "droneController.createDrone",
       });
     }
+
+    // ✅ Emit live update
+    sendDroneUpdate(drone);
 
     res.status(201).json(drone);
   } catch (err) {
@@ -56,11 +60,16 @@ async function updateDrone(req, res, next) {
         id: req.params.id,
       });
     }
+
+    // ✅ Emit live update
+    sendDroneUpdate(drone);
+
     res.json(drone);
   } catch (err) {
     handleError(err, next, "droneController.updateDrone");
   }
 }
+
 
 async function deleteDrone(req, res, next) {
   try {

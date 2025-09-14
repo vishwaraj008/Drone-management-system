@@ -66,3 +66,18 @@ CREATE TABLE reports (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (mission_id) REFERENCES missions(id) ON DELETE CASCADE
 );
+
+CREATE TABLE waypoints (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    mission_id INT NOT NULL,
+    seq_no INT NOT NULL,                 -- order in flight path
+    latitude DOUBLE NOT NULL,
+    longitude DOUBLE NOT NULL,
+    altitude FLOAT DEFAULT NULL,         -- per-waypoint altitude
+
+    action ENUM('fly', 'hover', 'capture') DEFAULT 'fly',
+    wait_time INT DEFAULT 0,             -- seconds if hover
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (mission_id) REFERENCES missions(id) ON DELETE CASCADE
+);

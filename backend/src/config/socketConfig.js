@@ -5,8 +5,8 @@ let io;
 function initSocket(server) {
   io = new Server(server, {
     cors: {
-      origin: "*", // frontend URL can be restricted here
-      methods: ["GET", "POST"],
+      origin: "*", // ⚠️ for dev; restrict to frontend URL in prod
+      methods: ["GET", "POST", "PATCH", "DELETE"],
     },
   });
 
@@ -19,11 +19,18 @@ function initSocket(server) {
   });
 }
 
-// Emit mission updates (e.g., progress, drone position)
+// Emit mission updates (progress, status, etc.)
 function sendMissionUpdate(update) {
   if (io) {
     io.emit("mission_update", update);
   }
 }
 
-module.exports = { initSocket, sendMissionUpdate };
+// ✅ Emit drone updates (status, location, battery, etc.)
+function sendDroneUpdate(drone) {
+  if (io) {
+    io.emit("drone_update", drone);
+  }
+}
+
+module.exports = { initSocket, sendMissionUpdate, sendDroneUpdate };

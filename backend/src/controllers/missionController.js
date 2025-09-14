@@ -27,25 +27,50 @@ async function getMissionById(req, res, next) {
 
 async function createMission(req, res, next) {
   try {
-    const { name, altitude, overlap_percentage, assigned_drone } = req.body;
-    if (!name || !altitude || !overlap_percentage || !assigned_drone) {
+    const {
+      name,
+      altitude,
+      overlap_percentage,
+      drone_id,
+      flight_pattern,
+      area,
+      path,
+      drone_speed,
+      capture_frequency,
+      sensor_type,
+      estimated_duration,
+      estimated_distance,
+      estimated_coverage_area,
+    } = req.body;
+
+    if (!name || !altitude || !overlap_percentage || !drone_id || !flight_pattern || !area) {
       throw new ValidationError("Missing mission fields", {
         controller: "missionController.createMission",
       });
     }
 
-    const mission = await missionService.createMission(req.body);
-    if (!mission) {
-      throw new AppError("Failed to create mission", 500, true, {
-        controller: "missionController.createMission",
-      });
-    }
+    const mission = await missionService.createMission({
+      name,
+      altitude,
+      overlap_percentage,
+      drone_id,
+      flight_pattern,
+      area,
+      path,
+      drone_speed,
+      capture_frequency,
+      sensor_type,
+      estimated_duration,
+      estimated_distance,
+      estimated_coverage_area,
+    });
 
     res.status(201).json(mission);
   } catch (err) {
     handleError(err, next, "missionController.createMission");
   }
 }
+
 
 async function updateMission(req, res, next) {
   try {

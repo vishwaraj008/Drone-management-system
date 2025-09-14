@@ -23,7 +23,9 @@ async function createDrone(data) {
   try {
     const droneId = await droneModel.create(data);
     if (!droneId) throw new AppError("Failed to create drone");
-    return { message: "Drone created", droneId };
+
+    // fetch full drone with GeoJSON location
+    return await droneModel.getById(droneId);
   } catch (err) {
     throw wrapError(err, "droneService.createDrone");
   }
@@ -33,7 +35,9 @@ async function updateDrone(id, data) {
   try {
     const updated = await droneModel.update(id, data);
     if (!updated) throw new NotFoundError("Drone not found", { id });
-    return { message: "Drone updated" };
+
+    // fetch full updated drone
+    return await droneModel.getById(id);
   } catch (err) {
     throw wrapError(err, "droneService.updateDrone");
   }

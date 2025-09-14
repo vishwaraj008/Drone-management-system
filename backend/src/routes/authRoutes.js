@@ -9,7 +9,7 @@ const {
 
 const { login, register } = require("../controllers/authController");
 
-router.post("/register", validateMiddleware(registerSchema), register);
-router.post("/login", validateMiddleware(loginSchema), login);
+router.post("/signup", validateMiddleware(registerSchema), register);
+router.post("/signin", validateMiddleware(loginSchema), login);
 
 module.exports = router;

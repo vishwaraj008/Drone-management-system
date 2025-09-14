@@ -1,13 +1,4 @@
 const express = require("express");
-const router = express.Router();
-
-const {
-  validateMiddleware,
-  missionSchema,
-} = require("../middlewares/validateMiddleware");
-
-const { authMiddleware } = require("../middlewares/authMiddleware");
-
 const {
   getAllMissions,
   getMissionById,
@@ -19,16 +10,18 @@ const {
   resumeMission,
   abortMission,
 } = require("../controllers/missionController");
+const validateMiddleware = require("../middlewares/validateMiddleware");
+const { missionSchema } = require("../middlewares/validateMiddleware");
 
-router.use(authMiddleware);
+const router = express.Router();
 
 router.get("/", getAllMissions);
 router.get("/:id", getMissionById);
-router.post("/", validateMiddleware(missionSchema), createMission);
-router.patch("/:id", validateMiddleware(missionSchema), updateMission);
+router.post("/", createMission);
+router.put("/:id", updateMission);
 router.delete("/:id", deleteMission);
 
-// Mission control
+// mission control
 router.post("/:id/start", startMission);
 router.post("/:id/pause", pauseMission);
 router.post("/:id/resume", resumeMission);
