@@ -1,6 +1,8 @@
 const missionModel = require("../models/missionModel");
 const { AppError, NotFoundError } = require("../utils/errorUtil");
 const { sendMissionUpdate } = require("../config/socketConfig");
+const telemetryModel = require("../models/telemetryModel");
+const geoUtil = require("../utils/geoUtil");
 
 async function getAllMissions() {
   try {
@@ -51,46 +53,104 @@ async function deleteMission(id) {
 }
 
 async function startMission(id) {
-  try {
-    const started = await missionModel.setStatus(id, "in_progress");
-    if (!started) throw new NotFoundError("Mission not found", { id });
-    sendMissionUpdate({ missionId: id, status: "in_progress", progress: 0 });
-    return { message: "Mission started" };
-  } catch (err) {
-    throw wrapError(err, "missionService.startMission");
+  const started = await missionModel.setStatus(id, "in_progress");
+  if (!started) throw new NotFoundError("Mission not found", { id });
+
+  // Kick off simulator
+  const { simulateMission } = require("../simulators/droneSimulator");
+  const mission = await missionModel.getById(id);
+
+  let pathCoords = [];
+  if (mission?.path) {
+    try {
+      const geojson = JSON.parse(mission.path);
+      if (geojson.type === "LineString") {
+        pathCoords = geojson.coordinates.map(([lon, lat]) => [lat, lon]);
+      }
+    } catch (err) {
+      console.error("⚠️ Failed to parse path:", err);
+    }
   }
+  if (pathCoords.length === 0) {
+    pathCoords = [
+      [18.5204, 73.8567],
+      [18.5210, 73.8575],
+      [18.5220, 73.8590],
+    ];
+  }
+  simulateMission(id, pathCoords);
+
+  sendMissionUpdate({ missionId: id, status: "in_progress", progress: 0 });
+  return { message: "Mission started" };
 }
 
 async function pauseMission(id) {
-  try {
-    const paused = await missionModel.setStatus(id, "paused");
-    if (!paused) throw new NotFoundError("Mission not found", { id });
-    sendMissionUpdate({ missionId: id, status: "paused" });
-    return { message: "Mission paused" };
-  } catch (err) {
-    throw wrapError(err, "missionService.pauseMission");
-  }
+  const paused = await missionModel.setStatus(id, "paused");
+  if (!paused) throw new NotFoundError("Mission not found", { id });
+  sendMissionUpdate({ missionId: id, status: "paused" });
+  return { message: "Mission paused" };
 }
 
 async function resumeMission(id) {
-  try {
-    const resumed = await missionModel.setStatus(id, "in_progress");
-    if (!resumed) throw new NotFoundError("Mission not found", { id });
-    sendMissionUpdate({ missionId: id, status: "in_progress" });
-    return { message: "Mission resumed" };
-  } catch (err) {
-    throw wrapError(err, "missionService.resumeMission");
-  }
+  const resumed = await missionModel.setStatus(id, "in_progress");
+  if (!resumed) throw new NotFoundError("Mission not found", { id });
+  sendMissionUpdate({ missionId: id, status: "in_progress" });
+  return { message: "Mission resumed" };
 }
 
 async function abortMission(id) {
+  const aborted = await missionModel.setStatus(id, "aborted");
+  if (!aborted) throw new NotFoundError("Mission not found", { id });
+  sendMissionUpdate({ missionId: id, status: "aborted" });
+  return { message: "Mission aborted" };
+}
+
+
+async function getMissionStatus(id) {
   try {
-    const aborted = await missionModel.setStatus(id, "aborted");
-    if (!aborted) throw new NotFoundError("Mission not found", { id });
-    sendMissionUpdate({ missionId: id, status: "aborted" });
-    return { message: "Mission aborted" };
+    const mission = await missionModel.getById(id);
+    if (!mission) throw new NotFoundError("Mission not found", { id });
+
+    const telemetry = await telemetryModel.getLatestByMissionId(id);
+    if (!telemetry) {
+      return { missionId: id, status: mission.status, progress: 0 };
+    }
+
+    // Example progress calculation
+    const plannedDistance = mission.estimated_distance || 0;
+    const distanceCovered = telemetry.distance_covered || 0;
+    const progress = plannedDistance > 0 ? (distanceCovered / plannedDistance) * 100 : 0;
+
+    return {
+      missionId: id,
+      status: mission.status,
+      progress: Math.round(progress),
+      eta: telemetry.eta || null,
+      battery: telemetry.battery || null,
+      distanceCovered,
+    };
   } catch (err) {
-    throw wrapError(err, "missionService.abortMission");
+    throw wrapError(err, "missionService.getMissionStatus");
+  }
+}
+
+// ✅ New: Get mission telemetry snapshot
+async function getMissionTelemetry(id) {
+  try {
+    const telemetry = await telemetryModel.getLatestByMissionId(id);
+    if (!telemetry) throw new NotFoundError("No telemetry found", { id });
+
+    return {
+      missionId: id,
+      lat: telemetry.lat,
+      lon: telemetry.lon,
+      altitude: telemetry.altitude,
+      speed: telemetry.speed,
+      battery: telemetry.battery,
+      timestamp: telemetry.timestamp,
+    };
+  } catch (err) {
+    throw wrapError(err, "missionService.getMissionTelemetry");
   }
 }
 
@@ -114,4 +174,6 @@ module.exports = {
   pauseMission,
   resumeMission,
   abortMission,
+  getMissionStatus,
+  getMissionTelemetry,
 };

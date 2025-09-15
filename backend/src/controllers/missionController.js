@@ -139,6 +139,39 @@ async function abortMission(req, res, next) {
   }
 }
 
+async function getMissionStatus(req, res, next) {
+  try {
+    const mission = await missionService.getMissionById(req.params.id);
+    if (!mission) {
+      throw new NotFoundError("Mission not found", {
+        controller: "missionController.getMissionStatus",
+        id: req.params.id,
+      });
+    }
+
+    const status = await missionService.getMissionStatus(req.params.id);
+    res.json(status);
+  } catch (err) {
+    handleError(err, next, "missionController.getMissionStatus");
+  }
+}
+
+// ✅ New: get latest telemetry snapshot
+async function getMissionTelemetry(req, res, next) {
+  try {
+    const telemetry = await missionService.getMissionTelemetry(req.params.id);
+    if (!telemetry) {
+      throw new NotFoundError("No telemetry found", {
+        controller: "missionController.getMissionTelemetry",
+        id: req.params.id,
+      });
+    }
+    res.json(telemetry);
+  } catch (err) {
+    handleError(err, next, "missionController.getMissionTelemetry");
+  }
+}
+
 function handleError(err, next, controller) {
   if (!(err instanceof Error)) {
     return next(new AppError("Unhandled error", 500, true, { controller, raw: err }));
@@ -159,4 +192,6 @@ module.exports = {
   pauseMission,
   resumeMission,
   abortMission,
+  getMissionTelemetry,
+  getMissionStatus,
 };

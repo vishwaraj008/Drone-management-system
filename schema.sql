@@ -81,3 +81,18 @@ CREATE TABLE waypoints (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (mission_id) REFERENCES missions(id) ON DELETE CASCADE
 );
+
+CREATE TABLE telemetry (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  mission_id INT NOT NULL,
+  lat DOUBLE NOT NULL,
+  lon DOUBLE NOT NULL,
+  altitude DOUBLE,
+  speed DOUBLE,
+  battery INT,
+  distance_covered DOUBLE,
+  eta DATETIME,
+  timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (mission_id) REFERENCES missions(id) ON DELETE CASCADE
+);
+
