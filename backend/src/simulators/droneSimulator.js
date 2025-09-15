@@ -1,6 +1,6 @@
-// simulators/droneSimulator.js
 const telemetryModel = require("../models/telemetryModel");
 const missionService = require("../services/missionService");
+const missionLogService = require("../services/missionLogService");
 const { sendMissionUpdate, sendDroneUpdate } = require("../config/socketConfig");
 
 // Fake drone movement along a LINESTRING-like path
@@ -25,7 +25,7 @@ async function simulateMission(missionId, pathCoords) {
     battery = Math.max(0, battery - Math.random() * 2);
 
     // Insert telemetry into DB
-    const telemetryId = await telemetryModel.insertTelemetry({
+    await telemetryModel.insertTelemetry({
       mission_id: missionId,
       lat,
       lon,
@@ -36,7 +36,16 @@ async function simulateMission(missionId, pathCoords) {
       eta: new Date(Date.now() + (totalDistance - i) * 1000 * 5), // fake ETA
     });
 
-    // Broadcast via socket ✅ FIX: only pass update object
+    // ✅ Log into mission_logs
+    const status = (i === pathCoords.length - 1) ? "completed" : "in_progress";
+
+    await missionLogService.addMissionLog(missionId, {
+      position: [lon, lat],
+      battery_level: Math.round(battery),
+      status,
+    });
+
+    // Broadcast via socket
     const update = {
       missionId,
       lat,
@@ -58,6 +67,9 @@ async function simulateMission(missionId, pathCoords) {
   }
 
   console.log(`✅ Simulation finished for mission ${missionId}`);
+
+  // ✅ Mark mission as completed & generate report
+  await missionService.completeMission(missionId);
 }
 
 module.exports = { simulateMission };

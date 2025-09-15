@@ -11,6 +11,7 @@ const {
   abortMission,
   getMissionStatus,       
   getMissionTelemetry,
+  completeMission,
 } = require("../controllers/missionController");
 const validateMiddleware = require("../middlewares/validateMiddleware");
 const { missionSchema } = require("../middlewares/validateMiddleware");
@@ -31,5 +32,7 @@ router.post("/:id/abort", abortMission);
 
 router.get("/:id/status", getMissionStatus);
 router.get("/:id/telemetry", getMissionTelemetry);
+router.post("/:id/complete", completeMission);
+
 
 module.exports = router;

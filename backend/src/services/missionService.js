@@ -3,6 +3,8 @@ const { AppError, NotFoundError } = require("../utils/errorUtil");
 const { sendMissionUpdate } = require("../config/socketConfig");
 const telemetryModel = require("../models/telemetryModel");
 const geoUtil = require("../utils/geoUtil");
+const { generateMissionReport } = require("./reportService");
+
 
 async function getAllMissions() {
   try {
@@ -24,13 +26,33 @@ async function getMissionById(id) {
 
 async function createMission(data) {
   try {
-    const missionId = await missionModel.create(data);
+    // Normalize path/area to valid JSON
+    let normalizedArea = null;
+    let normalizedPath = null;
+
+    if (data.area) {
+      normalizedArea =
+        typeof data.area === "string" ? JSON.parse(data.area) : data.area;
+    }
+
+    if (data.path) {
+      normalizedPath =
+        typeof data.path === "string" ? JSON.parse(data.path) : data.path;
+    }
+
+    const missionId = await missionModel.create({
+      ...data,
+      area: normalizedArea,
+      path: normalizedPath,
+    });
+
     if (!missionId) throw new AppError("Failed to create mission");
     return { message: "Mission created", missionId };
   } catch (err) {
     throw wrapError(err, "missionService.createMission");
   }
 }
+
 
 async function updateMission(id, data) {
   try {
@@ -56,21 +78,14 @@ async function startMission(id) {
   const started = await missionModel.setStatus(id, "in_progress");
   if (!started) throw new NotFoundError("Mission not found", { id });
 
-  // Kick off simulator
   const { simulateMission } = require("../simulators/droneSimulator");
   const mission = await missionModel.getById(id);
 
   let pathCoords = [];
-  if (mission?.path) {
-    try {
-      const geojson = JSON.parse(mission.path);
-      if (geojson.type === "LineString") {
-        pathCoords = geojson.coordinates.map(([lon, lat]) => [lat, lon]);
-      }
-    } catch (err) {
-      console.error("⚠️ Failed to parse path:", err);
-    }
+  if (mission?.path && mission.path.type === "LineString") {
+    pathCoords = mission.path.coordinates.map(([lon, lat]) => [lat, lon]);
   }
+
   if (pathCoords.length === 0) {
     pathCoords = [
       [18.5204, 73.8567],
@@ -78,11 +93,13 @@ async function startMission(id) {
       [18.5220, 73.8590],
     ];
   }
+
   simulateMission(id, pathCoords);
 
   sendMissionUpdate({ missionId: id, status: "in_progress", progress: 0 });
   return { message: "Mission started" };
 }
+
 
 async function pauseMission(id) {
   const paused = await missionModel.setStatus(id, "paused");
@@ -154,6 +171,18 @@ async function getMissionTelemetry(id) {
   }
 }
 
+async function completeMission(id) {
+  const completed = await missionModel.setStatus(id, "completed");
+  if (!completed) throw new NotFoundError("Mission not found", { id });
+
+  sendMissionUpdate({ missionId: id, status: "completed" });
+
+  // ✅ Generate report when mission completes
+  await generateMissionReport(id);
+
+  return { message: "Mission completed" };
+}
+
 function wrapError(err, service) {
   if (!(err instanceof Error)) {
     return new AppError("Unhandled error", 500, true, { service, raw: err });
@@ -176,4 +205,5 @@ module.exports = {
   abortMission,
   getMissionStatus,
   getMissionTelemetry,
+  completeMission,
 };

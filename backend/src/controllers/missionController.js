@@ -43,11 +43,19 @@ async function createMission(req, res, next) {
       estimated_coverage_area,
     } = req.body;
 
-    if (!name || !altitude || !overlap_percentage || !drone_id || !flight_pattern || !area) {
-      throw new ValidationError("Missing mission fields", {
-        controller: "missionController.createMission",
-      });
-    }
+   if (!name || !altitude || !overlap_percentage || !drone_id || !flight_pattern) {
+  throw new ValidationError("Missing mission fields", {
+    controller: "missionController.createMission",
+  });
+}
+
+// 🚨 Ensure at least one of area or path exists
+if (!area && !path) {
+  throw new ValidationError("Either area or path must be provided", {
+    controller: "missionController.createMission",
+  });
+}
+
 
     const mission = await missionService.createMission({
       name,
@@ -172,6 +180,16 @@ async function getMissionTelemetry(req, res, next) {
   }
 }
 
+async function completeMission(req, res, next) {
+  try {
+    const result = await missionService.completeMission(req.params.id);
+    res.json(result);
+  } catch (err) {
+    handleError(err, next, "missionController.completeMission");
+  }
+}
+
+
 function handleError(err, next, controller) {
   if (!(err instanceof Error)) {
     return next(new AppError("Unhandled error", 500, true, { controller, raw: err }));
@@ -192,6 +210,7 @@ module.exports = {
   pauseMission,
   resumeMission,
   abortMission,
+  completeMission,
   getMissionTelemetry,
   getMissionStatus,
 };

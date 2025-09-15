@@ -12,20 +12,16 @@ function initSocket(server) {
   });
 
   io.on("connection", (socket) => {
-    console.log("🔌 New client connected:", socket.id);
 
     socket.on("joinMission", (missionId) => {
       socket.join(`mission_${missionId}`);
-      console.log(`📡 Client ${socket.id} joined mission ${missionId}`);
     });
 
     socket.on("leaveMission", (missionId) => {
       socket.leave(`mission_${missionId}`);
-      console.log(`👋 Client ${socket.id} left mission ${missionId}`);
     });
 
     socket.on("disconnect", () => {
-      console.log("❌ Client disconnected:", socket.id);
     });
   });
 }
