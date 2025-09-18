@@ -245,16 +245,3 @@ npm run preview
 
 This project is licensed under the MIT License - see the LICENSE file for details.
 
-## 👥 Authors
-
-- **Your Name** - Initial work - FlytBase Assignment
-
-## 🙏 Acknowledgments
-
-- FlytBase for the assignment opportunity
-- Open source community for the amazing tools and libraries
-- Contributors and testers
-
----
-
-**Note**: This project is developed as part of the FlytBase assignment and demonstrates a comprehensive drone management system with real-time capabilities.
